@@ -264,6 +264,12 @@ button{touch-action:manipulation;cursor:pointer}
 :root.thema-violett{--eis:#F3EFFA;--flaeche:#FFFFFF;--tinte:#251C3A;--leise:#655B7C;--linie:#DCD3EC;--akzent:#6A46B0;--auf-akzent:#FFFFFF;--blende:#2B1F47;--auf-blende:#F1ECFA}
 @media (prefers-color-scheme:dark){:root.thema-violett:not([data-theme="light"]){--eis:#15111E;--flaeche:#20192D;--tinte:#ECE6F7;--leise:#AFA3C6;--linie:#382E4D;--akzent:#B79AF0;--auf-akzent:#22104A;--blende:#0C0912;--auf-blende:#DDD4EE}}
 :root.thema-violett[data-theme="dark"]{--eis:#15111E;--flaeche:#20192D;--tinte:#ECE6F7;--leise:#AFA3C6;--linie:#382E4D;--akzent:#B79AF0;--auf-akzent:#22104A;--blende:#0C0912;--auf-blende:#DDD4EE}
+.gl-code{font:700 17px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;background:var(--eis);border:1.5px solid var(--linie);border-radius:12px;padding:12px;margin:10px 0 0;text-align:center;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
+.gl-haken{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;min-height:44px}
+.gl-haken input{width:22px;height:22px;flex:none;accent-color:var(--akzent)}
+.gl-trennen{display:block;margin-top:14px}
+.gl-haupt{border-style:solid;border-color:var(--akzent);background:var(--akzent);color:var(--auf-akzent)}
+.dazu:disabled{opacity:.5}
 .themen{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .thema{display:flex;flex-direction:column;align-items:center;gap:6px;width:50px;border:0;background:none;padding:4px 0;font-size:12px;font-weight:600;color:var(--leise)}
 .thema i{width:42px;height:42px;border-radius:50%;display:block}
@@ -292,6 +298,10 @@ button{touch-action:manipulation;cursor:pointer}
     <button type="button" class="blatt-zu" id="einst-zu" aria-label="Schließen">×</button>
   </div>
   <p class="zusatz">Änderungen gelten sofort für alle Einträge.</p>
+  <div id="gl-bereich" hidden>
+    <h3 class="abschnitt">Gemeinsame Liste</h3>
+    <div id="gemeinsam"></div>
+  </div>
   <h3 class="abschnitt">Hauptfarbe</h3>
   <p class="zusatz">Gilt nur auf diesem Handy. So kann jeder seine eigene Farbe haben.</p>
   <div class="themen" id="themen" role="group" aria-label="Hauptfarbe"></div>
@@ -374,7 +384,20 @@ function alterText(datum, heute = heuteISO()){
 let D = null;                        // {v, items, klassiker, letztesFach}
 let speicherOk = true;
 function laden(){ try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){ speicherOk = false; } return null; }
-function sichern(){ try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch(e){ speicherOk = false; return false; } }
+function sichernLokal(){
+  try { localStorage.setItem(KEY, JSON.stringify(D)); return true; }
+  catch(e){
+    if (G.code){
+      /* gemeinsame Liste: die Fotos liegen sicher in der Datenbank, also hier ohne Fotos merken */
+      try {
+        const leicht = Object.assign({}, D, {items: D.items.map(p => p.foto ? Object.assign({}, p, {foto:'', fotoAusgelagert:true}) : p)});
+        localStorage.setItem(KEY, JSON.stringify(leicht)); return true;
+      } catch(e2){}
+    }
+    speicherOk = false; return false;
+  }
+}
+function sichern(){ const ok = sichernLokal(); abgleichen(); return ok; }
 const neueId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const gleich = (a,b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /* Sorten sagen, was nach dem Auftauen noch zu tun ist. In den Einstellungen änderbar. */
@@ -686,6 +709,7 @@ function schliesse(){
   }
   const warEinst = offen === 'einst';
   if (warEinst){
+    if (wartendeMeta){ const m = wartendeMeta; wartendeMeta = null; uebernehmeMeta(m); }   // was das andere Handy inzwischen geändert hat
     D.sorten.forEach(s => { s.name = s.name.trim() || 'Sorte'; });
     /* leer gelassene Einheiten aufräumen, halb ausgefüllte ergänzen */
     D.einheiten = D.einheiten.filter(e => (e.ein || '').trim() || (e.mehr || '').trim() || D.sorten.some(s => s.zaehlt === e.id));
@@ -703,9 +727,9 @@ function schliesse(){
 /* ---------- Hauptfarbe: gehört zum Gerät, nicht zur gemeinsamen Liste ---------- */
 const THEMEN = [['altrosa','Altrosa','#A9566B'],['pink','Pink','#C2377A'],['blau','Blau','#1F5FA8'],['petrol','Petrol','#0E6F78'],['gruen','Grün','#2E7140'],['violett','Violett','#6A46B0']];
 const GKEY = 'tiefkuehler.geraet.v1';
-const G = {thema:'altrosa'};
+const G = {thema:'altrosa', code:null};
 function ladeGeraet(){
-  try { const r = localStorage.getItem(GKEY); if (r){ const g = JSON.parse(r); if (g && THEMEN.some(t => t[0] === g.thema)) G.thema = g.thema; } } catch(e){}
+  try { const r = localStorage.getItem(GKEY); if (r){ const g = JSON.parse(r); if (g && THEMEN.some(t => t[0] === g.thema)) G.thema = g.thema; if (g && typeof g.code === 'string' && g.code.length === 20) G.code = g.code; } } catch(e){}
 }
 function setzeThema(id, merken){
   const w = document.documentElement;
@@ -824,7 +848,7 @@ function entferneSorte(id){
   einstHinweis = null; sichern(); zeichneEinstellungen();
 }
 function oeffneEinst(){
-  einstHinweis = null; einheitHinweis = null; zeichneThemen(); zeichneEinstellungen(); zeichneEinheiten();
+  einstHinweis = null; einheitHinweis = null; glTrennFrage = false; zeichneGemeinsam(); zeichneThemen(); zeichneEinstellungen(); zeichneEinheiten();
   $('schleier').hidden = false; $('blatt').hidden = true; $('einst').hidden = false; $('einst').scrollTop = 0;
   document.body.classList.add('gesperrt'); offen = 'einst';
   $('einst-zu').focus();
@@ -850,6 +874,7 @@ function speichere(){
   } else if (id){
     const p = D.items.find(x => x.id === id);
     if (p){ Object.assign(p, daten); delete p.demo; }
+    else D.items.push(Object.assign({id}, daten));
   } else {
     id = neueId();
     D.items.push({id, ...daten});
@@ -945,14 +970,254 @@ addEventListener('claude:export', e => {
   } catch(err){}
 });
 
+/* ---------- Gemeinsame Liste über Firebase (nur in der Online-Version) ----------
+   Aufbau in der Datenbank: haushalte/<Code> hält Sorten, Einheiten und Klassiker,
+   haushalte/<Code>/items/<id> je einen Eintrag. Der Code ist der Schlüssel zur Liste. */
+const FIREBASE = {
+  apiKey: "AIzaSyCkHPPOOsfKXFYP6HXacLqmUkKTyB5jjZY",
+  authDomain: "tiefkuehler-faabf.firebaseapp.com",
+  projectId: "tiefkuehler-faabf",
+  storageBucket: "tiefkuehler-faabf.firebasestorage.app",
+  messagingSenderId: "130027829506",
+  appId: "1:130027829506:web:e6ddded050b1a73ea2aa1b"
+};
+const FB_ORT = 'https://www.gstatic.com/firebasejs/12.17.1/';
+const CODE_ZEICHEN = 'abcdefghjkmnpqrstuvwxyz23456789', CODE_LAENGE = 20;
+const SKEY = 'tiefkuehler.schatten.v1';
+let fb = null, db = null, fbLaden = null;   // geladene Firebase-Funktionen und die Datenbank
+let lauscher = [];                           // Abmelde-Funktionen der laufenden Abgleiche
+let schatten = null;                         // was die Datenbank zuletzt von diesem Handy weiß (je Eintrag eine Prüfsumme)
+let wartendeMeta = null;                     // Einstellungen von außen, solange hier die Einstellungen offen sind
+let mitzunehmen = [];                        // eigene Einträge, die beim Verbinden dazugelegt werden
+let glStatus = '', glFehler = '', glOffline = false, glBeschaeftigt = false, glTrennFrage = false, glCodeEingabe = '', glMit = true;
+
+function stabil(w){
+  if (Array.isArray(w)) return '[' + w.map(stabil).join(',') + ']';
+  if (w && typeof w === 'object') return '{' + Object.keys(w).sort().map(k => JSON.stringify(k) + ':' + stabil(w[k])).join(',') + '}';
+  return JSON.stringify(w === undefined ? null : w);
+}
+function kurz(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + t.length; }
+function itemSauber(p){
+  const s = JSON.parse(JSON.stringify(p));
+  delete s.demo; delete s.fotoAusgelagert;
+  if (typeof s.foto !== 'string') s.foto = '';
+  if (typeof s.gewicht !== 'string') s.gewicht = '';
+  return s;
+}
+const itemMarke = p => kurz(stabil(itemSauber(p)));
+const metaVon = () => JSON.parse(JSON.stringify({sorten:D.sorten, einheiten:D.einheiten, klassiker:D.klassiker}));
+const metaMarke = m => kurz(stabil({sorten:m.sorten || [], einheiten:m.einheiten || [], klassiker:m.klassiker || []}));
+function speichereSchatten(){
+  try {
+    if (schatten) localStorage.setItem(SKEY, JSON.stringify({code:G.code, items:Array.from(schatten.items), meta:schatten.meta}));
+    else localStorage.removeItem(SKEY);
+  } catch(e){}
+}
+function ladeSchatten(){
+  try { const r = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (r && r.code === G.code && Array.isArray(r.items)) return {items:new Map(r.items), meta:r.meta || ''}; } catch(e){}
+  const m = new Map(); D.items.forEach(p => m.set(p.id, itemMarke(p)));
+  return {items:m, meta:metaMarke(metaVon())};
+}
+function speichereGeraet(){ try { localStorage.setItem(GKEY, JSON.stringify(G)); } catch(e){} }
+function sicherung(){ try { localStorage.setItem('tiefkuehler.sicherung.v1', JSON.stringify({wann:Date.now(), D})); } catch(e){} }
+function mitFrist(versprechen, ms){
+  return new Promise((ok, nein) => {
+    const uhr = setTimeout(() => nein({code:'zeit'}), ms);
+    versprechen.then(w => { clearTimeout(uhr); ok(w); }, e => { clearTimeout(uhr); nein(e); });
+  });
+}
+function fehlerText(e){
+  const c = e && e.code;
+  if (c === 'permission-denied') return 'Die Datenbank lehnt den Zugriff ab. Bitte in Firebase die Zugriffsregeln prüfen.';
+  if (c === 'unavailable' || c === 'zeit') return 'Keine Verbindung zur Datenbank. Bitte das Internet prüfen und noch einmal versuchen.';
+  if (c === 'resource-exhausted') return 'Das kostenlose Tageskontingent der Datenbank ist aufgebraucht. Morgen geht es wieder.';
+  if (c === 'kein-code') return 'Diesen Code gibt es nicht. Bitte noch einmal genau einfügen.';
+  return 'Die Datenbank meldet einen Fehler' + (c ? ' (' + c + ')' : '') + '.';
+}
+function syncFehler(e){ glFehler = fehlerText(e); zeichneHinweis(); zeichneGlStatus(); }
+function ladeFirebase(){
+  if (!fbLaden) fbLaden = (async () => {
+    const [a, f] = await Promise.all([import(FB_ORT + 'firebase-app.js'), import(FB_ORT + 'firebase-firestore.js')]);
+    const app = a.initializeApp(FIREBASE);
+    let d;
+    try { d = f.initializeFirestore(app, {localCache: f.persistentLocalCache({tabManager: f.persistentMultipleTabManager()})}); }
+    catch(e){ d = f.getFirestore(app); }
+    fb = f; db = d;
+  })().catch(e => { fbLaden = null; throw e; });
+  return fbLaden;
+}
+function neuerCode(){
+  const z = new Uint32Array(CODE_LAENGE); crypto.getRandomValues(z);
+  return Array.from(z, n => CODE_ZEICHEN[n % CODE_ZEICHEN.length]).join('');
+}
+
+/* Schickt alles, was sich auf diesem Handy geändert hat, an die Datenbank. */
+function abgleichen(){
+  if (!G.code || !db || !schatten) return;
+  const ort = id => fb.doc(db, 'haushalte', G.code, 'items', id);
+  const jetzt = new Map();
+  D.items.forEach(p => {
+    const sauber = itemSauber(p), marke = kurz(stabil(sauber));
+    jetzt.set(p.id, marke);
+    if (schatten.items.get(p.id) === marke) return;
+    if (p.fotoAusgelagert && !p.foto){ delete sauber.foto; fb.setDoc(ort(p.id), sauber, {merge:true}).catch(syncFehler); }   // Foto in der Datenbank nicht anrühren
+    else fb.setDoc(ort(p.id), sauber).catch(syncFehler);
+  });
+  schatten.items.forEach((marke, id) => { if (!jetzt.has(id)) fb.deleteDoc(ort(id)).catch(syncFehler); });
+  schatten.items = jetzt;
+  const m = metaVon(), mm = metaMarke(m);
+  if (schatten.meta !== mm){
+    fb.setDoc(fb.doc(db, 'haushalte', G.code), Object.assign({v:1, geaendert:Date.now()}, m), {merge:true}).catch(syncFehler);
+    schatten.meta = mm;
+  }
+  speichereSchatten();
+}
+function uebernehmeMeta(daten){
+  if (Array.isArray(daten.sorten) && daten.sorten.length) D.sorten = daten.sorten;
+  if (Array.isArray(daten.einheiten) && daten.einheiten.length) D.einheiten = daten.einheiten;
+  if (Array.isArray(daten.klassiker)) D.klassiker = daten.klassiker;
+  normalisiere();
+  if (S.sorte && !D.sorten.some(s => s.id === S.sorte)) S.sorte = null;
+  if (schatten) schatten.meta = metaMarke(daten);
+}
+/* Hört auf Änderungen der gemeinsamen Liste und übernimmt sie in die Anzeige. */
+function verbinde(code){
+  lauscher.forEach(f => { try { f(); } catch(e){} }); lauscher = [];
+  let ersteItems = true, itemsVomServer = false;
+  const fehler = e => { if (G.code === code) syncFehler(e); };
+  const lage = meta => {
+    if (!meta.fromCache){ if (glOffline || glFehler){ glOffline = false; glFehler = ''; zeichneHinweis(); zeichneGlStatus(); } }
+    else if (!glOffline){ glOffline = true; zeichneHinweis(); }
+  };
+  lauscher.push(fb.onSnapshot(fb.doc(db, 'haushalte', code), {includeMetadataChanges:true}, snap => {
+    if (G.code !== code) return;
+    lage(snap.metadata);
+    if (!snap.exists()) return;
+    const daten = snap.data();
+    if (metaMarke(daten) === schatten.meta) return;
+    if (offen === 'einst'){ wartendeMeta = daten; return; }
+    uebernehmeMeta(daten); speichereSchatten(); sichernLokal(); zeichne();
+    if (offen === 'form'){ baueSorten(); zeichneFormular(); }
+  }, fehler));
+  lauscher.push(fb.onSnapshot(fb.collection(db, 'haushalte', code, 'items'), {includeMetadataChanges:true}, snap => {
+    if (G.code !== code) return;
+    lage(snap.metadata);
+    const geaendert = ersteItems || snap.docChanges().length > 0;
+    /* Solange die Datenbank noch nicht geantwortet hat, kann der Zwischenspeicher unvollständig sein:
+       dann gilt der Stand dieses Handys weiter, statt die Liste zu kürzen. */
+    if (!snap.metadata.fromCache) itemsVomServer = true;
+    if (!itemsVomServer && D.items.length && !mitzunehmen.length) return;
+    if (!geaendert) return;
+    ersteItems = false;
+    const liste = [], marken = new Map();
+    snap.forEach(d => { const p = d.data(); p.id = d.id; liste.push(p); marken.set(d.id, itemMarke(p)); });
+    D.items = liste; schatten.items = marken;
+    if (mitzunehmen.length){
+      const dazu = mitzunehmen.filter(p => !D.items.some(x => x.id === p.id)); mitzunehmen = [];
+      if (dazu.length){ D.items.push.apply(D.items, dazu); abgleichen(); }
+    }
+    speichereSchatten(); sichernLokal(); zeichne();
+  }, fehler));
+}
+async function starteGemeinsam(){
+  if (glBeschaeftigt) return;
+  glBeschaeftigt = true; glFehler = ''; glStatus = 'Verbinde …'; zeichneGemeinsam();
+  try {
+    await mitFrist(ladeFirebase(), 20000);
+    const code = neuerCode();
+    /* erst wenn die Datenbank diesen ersten Eintrag annimmt, wird umgestellt */
+    await mitFrist(fb.setDoc(fb.doc(db, 'haushalte', code), Object.assign({v:1, erstellt:Date.now()}, metaVon())), 20000);
+    sicherung();
+    D.items = D.items.filter(p => !p.demo);
+    G.code = code; speichereGeraet();
+    schatten = {items:new Map(), meta:metaMarke(metaVon())};
+    abgleichen();
+    verbinde(code);
+  } catch(e){ glFehler = fehlerText(e); }
+  glStatus = ''; glBeschaeftigt = false; zeichneGemeinsam(); zeichneHinweis(); zeichne();
+}
+async function tritBei(){
+  if (glBeschaeftigt) return;
+  const treffer = glCodeEingabe.toLowerCase().replace(/[\s-]/g, '').match(/[a-hjkmnp-z2-9]{20}/);
+  if (!treffer){ glFehler = 'Der Code hat ' + CODE_LAENGE + ' Zeichen. Bitte vollständig einfügen.'; zeichneGlStatus(); return; }
+  const code = treffer[0];
+  glBeschaeftigt = true; glFehler = ''; glStatus = 'Verbinde …'; zeichneGemeinsam();
+  try {
+    await mitFrist(ladeFirebase(), 20000);
+    const snap = await mitFrist(fb.getDoc(fb.doc(db, 'haushalte', code)), 20000);
+    if (!snap.exists()) throw {code:'kein-code'};
+    sicherung();
+    const eigene = glMit ? D.items.filter(p => !p.demo).map(itemSauber) : [];
+    G.code = code; speichereGeraet();
+    schatten = {items:new Map(), meta:''};
+    uebernehmeMeta(snap.data());
+    D.items = []; mitzunehmen = eigene;
+    verbinde(code);
+    glCodeEingabe = '';
+  } catch(e){ glFehler = fehlerText(e); }
+  glStatus = ''; glBeschaeftigt = false; zeichneGemeinsam(); zeichneHinweis(); zeichne();
+}
+function trenne(){
+  lauscher.forEach(f => { try { f(); } catch(e){} }); lauscher = [];
+  G.code = null; speichereGeraet();
+  schatten = null; speichereSchatten(); wartendeMeta = null; mitzunehmen = [];
+  glFehler = ''; glStatus = ''; glOffline = false; glTrennFrage = false;
+  sichernLokal(); zeichneGemeinsam(); zeichneHinweis();
+}
+function sendeCode(){
+  const text = 'Tiefkühler-Code:\n' + G.code + '\nIn der App: Einstellungen, Gemeinsame Liste, Code einfügen.';
+  const vonHand = () => { glFehler = ''; glStatus = 'Bitte den Code oben antippen, kopieren und verschicken.'; zeichneGlStatus(); };
+  if (navigator.share){ navigator.share({text}).catch(() => {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(G.code).then(() => { glFehler = ''; glStatus = 'Code kopiert. Jetzt zum Beispiel per WhatsApp verschicken.'; zeichneGlStatus(); }, vonHand);
+  } else vonHand();
+}
+function zeichneGlStatus(){
+  const st = $('gl-status'); if (!st) return;
+  st.className = glFehler ? 'fehler' : 'zusatz'; st.textContent = glFehler || glStatus || '';
+}
+function zeichneGemeinsam(){
+  $('gl-bereich').hidden = !ONLINE; if (!ONLINE) return;
+  const box = $('gemeinsam'); box.replaceChildren();
+  if (G.code){
+    box.append(el('p','zusatz','Die gemeinsame Liste ist aktiv. Mit diesem Code kommt ein weiteres Handy dazu:'),
+               el('p','gl-code', G.code.replace(/(.{5})(?=.)/g, '$1-')));
+    const senden = el('button','dazu','Code senden'); senden.type = 'button'; senden.id = 'gl-senden'; senden.onclick = sendeCode;
+    const weg = el('button','text-knopf weg-knopf gl-trennen', glTrennFrage ? 'Wirklich trennen? Zum Bestätigen noch einmal tippen' : 'Verbindung trennen');
+    weg.type = 'button'; weg.id = 'gl-trennen';
+    weg.onclick = () => { if (glTrennFrage) trenne(); else { glTrennFrage = true; zeichneGemeinsam(); } };
+    box.append(senden, weg);
+    if (glTrennFrage) box.append(el('p','zusatz','Die Liste bleibt auf diesem Handy erhalten, wird aber nicht mehr abgeglichen.'));
+  } else {
+    const los = el('button','dazu gl-haupt','Gemeinsame Liste starten'); los.type = 'button'; los.id = 'gl-start'; los.disabled = glBeschaeftigt; los.onclick = starteGemeinsam;
+    const lab = el('label','feldname','Code'); lab.htmlFor = 'gl-code';
+    const inp = el('input','eingabe'); inp.id = 'gl-code'; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.setAttribute('autocapitalize','none'); inp.setAttribute('autocorrect','off'); inp.placeholder = 'Code hier einfügen'; inp.value = glCodeEingabe;
+    inp.addEventListener('input', () => { glCodeEingabe = inp.value; });
+    box.append(el('p','zusatz','Im Moment liegt die Liste nur auf diesem Handy.'), los,
+               el('p','zusatz','Oder mit einer Liste verbinden, die es schon gibt:'), lab, inp);
+    const eigene = D.items.filter(p => !p.demo).length;
+    if (eigene){
+      const z = el('label','gl-haken'), haken = el('input'); haken.type = 'checkbox'; haken.id = 'gl-mit'; haken.checked = glMit;
+      haken.onchange = () => { glMit = haken.checked; };
+      z.append(haken, el('span', null, (eigene === 1 ? 'Meinen Eintrag' : 'Meine ' + eigene + ' Einträge') + ' von diesem Handy mitnehmen'));
+      box.append(z);
+    }
+    const bei = el('button','dazu','Mit dieser Liste verbinden'); bei.type = 'button'; bei.id = 'gl-bei'; bei.disabled = glBeschaeftigt; bei.onclick = tritBei;
+    box.append(bei);
+  }
+  const st = el('p','zusatz'); st.id = 'gl-status'; box.append(st); zeichneGlStatus();
+}
+function zeichneHinweis(){
+  if (!ONLINE) return;
+  const h = $('hinweis');
+  if (!G.code) h.textContent = 'Die Liste liegt nur auf diesem Handy. Eine gemeinsame Liste startest du in den Einstellungen.';
+  else if (glFehler) h.textContent = 'Gemeinsame Liste: ' + glFehler;
+  else h.textContent = glOffline ? 'Gemeinsame Liste: gerade keine Verbindung. Änderungen werden nachgetragen.' : 'Gemeinsame Liste aktiv.';
+}
+
 /* ---------- Start ---------- */
-function start(alt){
-  alt = alt || {};
-  ladeGeraet(); setzeThema(G.thema, false);
-  const gespeichert = laden();
-  D = gespeichert || alt.D || startdaten();
-  if (ONLINE && !gespeichert && !alt.D) D.items = [];
-  if (ONLINE) $('hinweis').textContent = 'Die Liste liegt vorerst nur auf diesem Handy. Das gemeinsame Speichern für beide Handys folgt als Nächstes.';
+function normalisiere(){
   if (!Array.isArray(D.items)) D.items = [];
   if (!Array.isArray(D.klassiker)) D.klassiker = [];
   if (!Array.isArray(D.sorten) || !D.sorten.length) D.sorten = standardSorten();   // ältere Stände kannten nur fertig und roh
@@ -967,9 +1232,23 @@ function start(alt){
     if (vergeben.has(so.farbe)){ let f = 0; while (vergeben.has(f) && f < FARBNAMEN.length - 1) f++; so.farbe = f; }
     vergeben.add(so.farbe);
   });
+}
+function start(alt){
+  alt = alt || {};
+  ladeGeraet(); setzeThema(G.thema, false);
+  if (!ONLINE) G.code = null;
+  const gespeichert = laden();
+  D = gespeichert || alt.D || startdaten();
+  if (ONLINE && !gespeichert && !alt.D) D.items = [];
+  normalisiere();
   if (alt.S){ S.fach = alt.S.fach || null; S.sorte = D.sorten.some(s => s.id === alt.S.sorte) ? alt.S.sorte : null; S.suche = alt.S.suche || ''; $('suche').value = S.suche; }
-  zeichne();
+  zeichne(); zeichneHinweis();
   if (alt.F){ F = alt.F; zeigeBlatt(); }
+  if (G.code){
+    /* schon verbunden: erst nachtragen, was hier ohne Verbindung geändert wurde, dann mithören */
+    schatten = ladeSchatten();
+    ladeFirebase().then(() => { abgleichen(); verbinde(G.code); }, () => { glFehler = fehlerText({code:'unavailable'}); zeichneHinweis(); });
+  }
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({S:{fach:S.fach, sorte:S.sorte, suche:S.suche}, F, D: speicherOk ? null : D}));
