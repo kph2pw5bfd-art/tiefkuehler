@@ -284,14 +284,23 @@ button{touch-action:manipulation;cursor:pointer}
 .thema[aria-pressed="true"]{color:var(--tinte)}
 .thema[aria-pressed="true"] i{box-shadow:0 0 0 3px var(--flaeche),0 0 0 6px var(--tinte)}
 .wahl.drei{grid-template-columns:repeat(3,1fr)}
-.abschnitt{font:800 21px/1.2 var(--schrift-titel);margin:24px 0 0}
+.abschnitt{margin:10px 0 0;font-size:inherit}
+.abschnitt-knopf{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border:1.5px solid var(--linie);border-radius:14px;background:var(--eis);text-align:left}
+.abschnitt-name{flex:1;font:800 19px/1.2 var(--schrift-titel)}
+.abschnitt-info{font:500 14px/1.2 var(--schrift);color:var(--leise)}
+.abschnitt-knopf svg{flex:none;transition:transform .15s}
+.abschnitt-knopf[aria-expanded="true"]{background:var(--flaeche);border-color:var(--tinte)}
+.abschnitt-knopf[aria-expanded="true"] svg{transform:rotate(180deg)}
+.abschnitt-inhalt{padding:2px 2px 10px}
 .einheit-zeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
 .einheit-weg{width:44px;height:48px;border:1.5px solid var(--linie);border-radius:12px;background:none;color:var(--alt);font-size:24px;line-height:1;padding:0}
-.sorte-karte{border:1.5px solid var(--mb,var(--linie));background:var(--mk,transparent);border-radius:14px;padding:12px;margin-top:12px}
+.sorte-karte{border:1.5px solid var(--mb,var(--linie));background:var(--mk,transparent);border-radius:14px;padding:8px 12px;margin-top:10px}
 .sorte-karte .eingabe,.sorte-karte .wahl{background:var(--flaeche)}
 .sorte-karte .feldname,.sorte-karte .zusatz{color:var(--tinte)}
 .sorte-karte .feldname{margin-top:12px}
-.sorte-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.sorte-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;border:0;background:none;padding:0;text-align:left}
+.sorte-pfeil{font-size:14px;font-weight:700;color:var(--tinte);text-decoration:underline;text-underline-offset:3px}
+.sorte-weg{display:block;margin-top:14px}
 .sorte-kopf .marke{font-size:13px;padding:4px 9px}
 .weg-knopf{color:var(--alt);margin:0}
 .farben{display:flex;gap:12px;flex-wrap:wrap;padding:4px 2px}
@@ -305,26 +314,36 @@ button{touch-action:manipulation;cursor:pointer}
     <h2 id="einst-titel">Einstellungen</h2>
     <button type="button" class="blatt-zu" id="einst-zu" aria-label="Schließen">×</button>
   </div>
-  <p class="zusatz">Änderungen gelten sofort für alle Einträge.</p>
+  <p class="zusatz">Zum Aufklappen antippen. Änderungen gelten sofort für alle Einträge.</p>
   <div id="gl-bereich" hidden>
-    <h3 class="abschnitt">Gemeinsame Liste</h3>
-    <div id="gemeinsam"></div>
+    <h3 class="abschnitt"><button type="button" class="abschnitt-knopf" data-auf="gl" aria-expanded="false" aria-controls="b-gl"><span class="abschnitt-name">Gemeinsame Liste</span><span class="abschnitt-info" id="info-gl"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+    <div class="abschnitt-inhalt" id="b-gl" hidden>
+      <div id="gemeinsam"></div>
+    </div>
   </div>
-  <h3 class="abschnitt">Hauptfarbe</h3>
-  <p class="zusatz">Gilt nur auf diesem Handy. So kann jeder seine eigene Farbe haben.</p>
-  <div class="themen" id="themen" role="group" aria-label="Hauptfarbe"></div>
-  <h3 class="abschnitt">Sorten</h3>
-  <p class="zusatz">Name, Zählweise, Gewicht und Farbe jeder Sorte.</p>
-  <div id="sorten"></div>
-  <button type="button" class="dazu" id="sorte-neu">+ Sorte hinzufügen</button>
-  <h3 class="abschnitt">Einheiten</h3>
-  <p class="zusatz">Eigene Einheiten mit Einzahl und Mehrzahl, zum Beispiel Glas und Gläser. Sie stehen dann bei jeder Sorte unter „Gezählt wird in“ zur Auswahl.</p>
-  <div id="einheiten"></div>
-  <button type="button" class="dazu" id="einheit-neu">+ Einheit hinzufügen</button>
-  <h3 class="abschnitt">App</h3>
-  <p class="zusatz" id="app-version"></p>
-  <button type="button" class="dazu" id="update-suchen">Nach Update suchen</button>
-  <p class="zusatz" id="update-status" role="status"></p>
+  <h3 class="abschnitt"><button type="button" class="abschnitt-knopf" data-auf="farbe" aria-expanded="false" aria-controls="b-farbe"><span class="abschnitt-name">Hauptfarbe</span><span class="abschnitt-info" id="info-farbe"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+  <div class="abschnitt-inhalt" id="b-farbe" hidden>
+    <p class="zusatz">Gilt nur auf diesem Handy. So kann jeder seine eigene Farbe haben.</p>
+    <div class="themen" id="themen" role="group" aria-label="Hauptfarbe"></div>
+  </div>
+  <h3 class="abschnitt"><button type="button" class="abschnitt-knopf" data-auf="sorten" aria-expanded="false" aria-controls="b-sorten"><span class="abschnitt-name">Sorten</span><span class="abschnitt-info" id="info-sorten"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+  <div class="abschnitt-inhalt" id="b-sorten" hidden>
+    <p class="zusatz">Name, Zählweise, Gewicht und Farbe jeder Sorte. Zum Ändern eine Sorte antippen.</p>
+    <div id="sorten"></div>
+    <button type="button" class="dazu" id="sorte-neu">+ Sorte hinzufügen</button>
+  </div>
+  <h3 class="abschnitt"><button type="button" class="abschnitt-knopf" data-auf="einheiten" aria-expanded="false" aria-controls="b-einheiten"><span class="abschnitt-name">Einheiten</span><span class="abschnitt-info" id="info-einheiten"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+  <div class="abschnitt-inhalt" id="b-einheiten" hidden>
+    <p class="zusatz">Eigene Einheiten mit Einzahl und Mehrzahl, zum Beispiel Glas und Gläser. Sie stehen dann bei jeder Sorte unter „Gezählt wird in“ zur Auswahl.</p>
+    <div id="einheiten"></div>
+    <button type="button" class="dazu" id="einheit-neu">+ Einheit hinzufügen</button>
+  </div>
+  <h3 class="abschnitt"><button type="button" class="abschnitt-knopf" data-auf="app" aria-expanded="false" aria-controls="b-app"><span class="abschnitt-name">App</span><span class="abschnitt-info" id="info-app"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3>
+  <div class="abschnitt-inhalt" id="b-app" hidden>
+    <p class="zusatz" id="app-version"></p>
+    <button type="button" class="dazu" id="update-suchen">Nach Update suchen</button>
+    <p class="zusatz" id="update-status" role="status"></p>
+  </div>
   <div class="aktionen"><button type="button" class="ok" id="einst-fertig">Fertig</button></div>
 </section>
 
@@ -360,7 +379,7 @@ const FACH = [
   {id:'s5', kurz:'5',  name:'Schublade 5'}
 ];
 const ALT_MONATE = 4;               // ab dann rot und ganz oben
-const VERSION = '1.6';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const VERSION = '1.7';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -761,7 +780,7 @@ function zeichneThemen(){
     b.setAttribute('aria-pressed', String(G.thema === id));
     const kreis = el('i'); kreis.style.background = farbe;
     b.append(kreis, el('span', null, name));
-    b.onclick = () => { setzeThema(id, true); zeichneThemen(); };
+    b.onclick = () => { setzeThema(id, true); zeichneThemen(); zeichneBereiche(); };
     box.append(b);
   });
 }
@@ -772,15 +791,12 @@ function zeichneEinstellungen(){
   const box = $('sorten'); box.replaceChildren();
   D.sorten.forEach(s => {
     const k = el('div','sorte-karte f' + s.farbe);
-    const kopf = el('div','sorte-kopf');
+    const auf = sorteOffen === s.id;
+    const kopf = el('button','sorte-kopf'); kopf.type = 'button'; kopf.setAttribute('aria-expanded', String(auf));
     const vorschau = el('span','marke', s.name.trim() || 'Sorte');
-    kopf.append(vorschau);
-    if (D.sorten.length > 1){
-      const weg = el('button','text-knopf weg-knopf','Entfernen'); weg.type = 'button';
-      weg.setAttribute('aria-label', 'Sorte ' + s.name + ' entfernen');
-      weg.onclick = () => entferneSorte(s.id);
-      kopf.append(weg);
-    }
+    kopf.append(vorschau, el('span','sorte-pfeil', auf ? 'Zuklappen' : 'Ändern'));
+    kopf.onclick = () => { sorteOffen = auf ? null : s.id; einstHinweis = null; zeichneEinstellungen(); };
+    if (!auf){ k.append(kopf); box.append(k); return; }
     const lab = el('label','feldname','Name'); lab.htmlFor = 'so-name-' + s.id;
     const inp = el('input','eingabe'); inp.id = 'so-name-' + s.id; inp.type = 'text'; inp.maxLength = 16; inp.autocomplete = 'off'; inp.value = s.name;
     inp.addEventListener('input', () => { s.name = inp.value; vorschau.textContent = inp.value.trim() || 'Sorte'; sichern(); });
@@ -812,10 +828,30 @@ function zeichneEinstellungen(){
       el('p','zusatz', s.gewicht ? 'In der Liste steht dann zum Beispiel: 2 × 500 g.' : 'In der Liste steht dann zum Beispiel: 2 ' + e[1] + '.'),
       el('span','feldname','Farbe'), f,
       el('p','zusatz','Blasse Farben sind schon an eine andere Sorte vergeben.'));
+    if (D.sorten.length > 1){
+      const weg = el('button','text-knopf weg-knopf sorte-weg','Sorte entfernen'); weg.type = 'button';
+      weg.onclick = () => entferneSorte(s.id);
+      k.append(weg);
+    }
     if (einstHinweis && einstHinweis.id === s.id) k.append(el('p','fehler', einstHinweis.text));
     box.append(k);
   });
   $('sorte-neu').hidden = D.sorten.length >= MAX_SORTEN;
+  zeichneBereiche();
+}
+/* Abschnitte der Einstellungen: zugeklappt, bis man sie antippt. Immer nur einer ist offen. */
+let einstOffen = null, sorteOffen = null;
+function zeichneBereiche(){
+  document.querySelectorAll('.abschnitt-knopf').forEach(k => {
+    const auf = k.dataset.auf === einstOffen;
+    k.setAttribute('aria-expanded', String(auf)); $('b-' + k.dataset.auf).hidden = !auf;
+  });
+  const thema = THEMEN.find(t => t[0] === G.thema);
+  $('info-gl').textContent = G.code ? 'aktiv' : 'aus';
+  $('info-farbe').textContent = thema ? thema[1] : '';
+  $('info-sorten').textContent = String(D.sorten.length);
+  $('info-einheiten').textContent = String(D.einheiten.length);
+  $('info-app').textContent = 'Version ' + VERSION;
 }
 let einheitHinweis = null;
 function zeichneEinheiten(){
@@ -841,6 +877,7 @@ function zeichneEinheiten(){
     if (einheitHinweis && einheitHinweis.id === e.id) box.append(el('p','fehler', einheitHinweis.text));
   });
   $('einheit-neu').hidden = D.einheiten.length >= MAX_EINHEITEN;
+  zeichneBereiche();
 }
 function entferneEinheit(id){
   const nutzer = D.sorten.filter(s => s.zaehlt === id).map(s => s.name.trim() || 'Sorte');
@@ -861,7 +898,8 @@ function entferneSorte(id){
   D.klassiker.forEach(k => { if (k.art === id) k.art = D.sorten[0].id; });
   einstHinweis = null; sichern(); zeichneEinstellungen();
 }
-function oeffneEinst(){
+function oeffneEinst(bereich){
+  einstOffen = typeof bereich === 'string' ? bereich : null; sorteOffen = null;
   einstHinweis = null; einheitHinweis = null; glTrennFrage = false; zeichneVersion(); zeichneGemeinsam(); zeichneThemen(); zeichneEinstellungen(); zeichneEinheiten();
   $('schleier').hidden = false; $('blatt').hidden = true; $('einst').hidden = false; $('einst').scrollTop = 0;
   document.body.classList.add('gesperrt'); offen = 'einst';
@@ -955,6 +993,11 @@ $('einheit-neu').onclick = () => {
   const inp = $('eh-ein-' + e.id);
   if (inp){ inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({block:'center'}); }
 };
+document.querySelectorAll('.abschnitt-knopf').forEach(k => { k.onclick = () => {
+  einstOffen = einstOffen === k.dataset.auf ? null : k.dataset.auf; sorteOffen = null; einstHinweis = null;
+  zeichneEinstellungen();
+  if (einstOffen && k.scrollIntoView) k.scrollIntoView({block:'start', behavior:'smooth'});
+}; });
 $('update-suchen').onclick = sucheUpdate;
 $('einst-auf').onclick = oeffneEinst;
 $('einst-zu').onclick = schliesse;
@@ -963,7 +1006,7 @@ $('sorte-neu').onclick = () => {
   const belegt = D.sorten.map(s => s.farbe); let farbe = 0;
   while (belegt.includes(farbe) && farbe < FARBNAMEN.length - 1) farbe++;
   const s = {id:'x' + Date.now().toString(36), name:'Neue Sorte', zaehlt:D.einheiten[0].id, gewicht:false, farbe};
-  D.sorten.push(s); einstHinweis = null; sichern(); zeichneEinstellungen();
+  D.sorten.push(s); einstHinweis = null; sorteOffen = s.id; sichern(); zeichneEinstellungen();
   const inp = $('so-name-' + s.id);
   if (inp){ inp.focus(); inp.select(); if (inp.scrollIntoView) inp.scrollIntoView({block:'center'}); }
 };
@@ -1223,6 +1266,7 @@ function zeichneGemeinsam(){
     box.append(bei);
   }
   const st = el('p','zusatz'); st.id = 'gl-status'; box.append(st); zeichneGlStatus();
+  zeichneBereiche();
 }
 function zeichneHinweis(){
   if (!ONLINE) return;
@@ -1293,7 +1337,7 @@ function start(alt){
       if (gewollt){
         sessionStorage.removeItem('tiefkuehler.update');
         updateNotiz = gewollt === VERSION ? 'Aktualisiert auf Version ' + VERSION + '.' : 'Die neue Version ist noch nicht ganz bereit. Bitte in einer Minute noch einmal suchen.';
-        oeffneEinst(); const st = $('update-status'); if (st && st.scrollIntoView) st.scrollIntoView({block:'center'});
+        oeffneEinst('app'); const st = $('update-status'); if (st && st.scrollIntoView) st.scrollIntoView({block:'center'});
       }
     } catch(e){}
     /* den Zwischenspeicher der Seite im Hintergrund auffrischen, damit der nächste Start die neueste Fassung zeigt */
