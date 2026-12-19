@@ -254,16 +254,16 @@ button{touch-action:manipulation;cursor:pointer}
 
 <style>
 /* Hauptfarbe je Gerät: jede Farbwelt setzt dieselben Tokens neu, hell und dunkel */
-:root.thema-pink{--eis:#F9D5E3;--flaeche:#FFFFFF;--tinte:#3D1F2C;--leise:#7C5567;--linie:#EDB9CE;--akzent:#C2377A;--auf-akzent:#FFFFFF;--blende:#4D1F35;--auf-blende:#FDEAF2}
+:root.thema-pink{--eis:#FDEDF3;--flaeche:#FFFFFF;--tinte:#3D1F2C;--leise:#7C5567;--linie:#F2CFDD;--akzent:#C2377A;--auf-akzent:#FFFFFF;--blende:#4D1F35;--auf-blende:#FDEAF2}
 @media (prefers-color-scheme:dark){:root.thema-pink:not([data-theme="light"]){--eis:#1E1118;--flaeche:#2D1A24;--tinte:#F8E6EE;--leise:#C9A3B5;--linie:#4C2F3D;--akzent:#F27DB0;--auf-akzent:#3A0F24;--blende:#130A0F;--auf-blende:#F0D5E1}}
 :root.thema-pink[data-theme="dark"]{--eis:#1E1118;--flaeche:#2D1A24;--tinte:#F8E6EE;--leise:#C9A3B5;--linie:#4C2F3D;--akzent:#F27DB0;--auf-akzent:#3A0F24;--blende:#130A0F;--auf-blende:#F0D5E1}
-:root.thema-blau{--eis:#D3E3F6;--flaeche:#FFFFFF;--tinte:#14263A;--leise:#4A5F76;--linie:#B7CCE6;--akzent:#1F5FA8;--auf-akzent:#FFFFFF;--blende:#12283F;--auf-blende:#E9F1FA}
+:root.thema-blau{--eis:#EDF3FA;--flaeche:#FFFFFF;--tinte:#14263A;--leise:#51667D;--linie:#D0DDEB;--akzent:#1F5FA8;--auf-akzent:#FFFFFF;--blende:#12283F;--auf-blende:#E9F1FA}
 @media (prefers-color-scheme:dark){:root.thema-blau:not([data-theme="light"]){--eis:#0E1620;--flaeche:#17222F;--tinte:#E4EDF7;--leise:#9CB0C6;--linie:#2A3A4D;--akzent:#7DB4F0;--auf-akzent:#0B2440;--blende:#080D14;--auf-blende:#D3E0EE}}
 :root.thema-blau[data-theme="dark"]{--eis:#0E1620;--flaeche:#17222F;--tinte:#E4EDF7;--leise:#9CB0C6;--linie:#2A3A4D;--akzent:#7DB4F0;--auf-akzent:#0B2440;--blende:#080D14;--auf-blende:#D3E0EE}
-:root.thema-petrol{--eis:#CFE6E8;--flaeche:#FFFFFF;--tinte:#10282B;--leise:#44656A;--linie:#B2D3D6;--akzent:#0E6F78;--auf-akzent:#FFFFFF;--blende:#0F2C30;--auf-blende:#E6F3F4}
+:root.thema-petrol{--eis:#EAF4F4;--flaeche:#FFFFFF;--tinte:#10282B;--leise:#4B6B6E;--linie:#CDE1E2;--akzent:#0E6F78;--auf-akzent:#FFFFFF;--blende:#0F2C30;--auf-blende:#E6F3F4}
 @media (prefers-color-scheme:dark){:root.thema-petrol:not([data-theme="light"]){--eis:#0C1819;--flaeche:#142426;--tinte:#E2F0F1;--leise:#94B3B6;--linie:#253B3E;--akzent:#5FC7D1;--auf-akzent:#06262A;--blende:#060E0F;--auf-blende:#CFE3E5}}
 :root.thema-petrol[data-theme="dark"]{--eis:#0C1819;--flaeche:#142426;--tinte:#E2F0F1;--leise:#94B3B6;--linie:#253B3E;--akzent:#5FC7D1;--auf-akzent:#06262A;--blende:#060E0F;--auf-blende:#CFE3E5}
-:root.thema-gruen{--eis:#D4E8D6;--flaeche:#FFFFFF;--tinte:#18291B;--leise:#55695A;--linie:#B8D4BB;--akzent:#2E7140;--auf-akzent:#FFFFFF;--blende:#1A2F1E;--auf-blende:#EAF4EB}
+:root.thema-gruen{--eis:#EEF5EE;--flaeche:#FFFFFF;--tinte:#18291B;--leise:#55695A;--linie:#D2E2D3;--akzent:#2E7140;--auf-akzent:#FFFFFF;--blende:#1A2F1E;--auf-blende:#EAF4EB}
 @media (prefers-color-scheme:dark){:root.thema-gruen:not([data-theme="light"]){--eis:#101810;--flaeche:#19241A;--tinte:#E5F0E6;--leise:#A0B5A3;--linie:#2B3C2D;--akzent:#84CF95;--auf-akzent:#0C2A14;--blende:#090E09;--auf-blende:#D4E3D6}}
 :root.thema-gruen[data-theme="dark"]{--eis:#101810;--flaeche:#19241A;--tinte:#E5F0E6;--leise:#A0B5A3;--linie:#2B3C2D;--akzent:#84CF95;--auf-akzent:#0C2A14;--blende:#090E09;--auf-blende:#D4E3D6}
 .gl-code{font:700 17px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;background:var(--eis);border:1.5px solid var(--linie);border-radius:12px;padding:12px;margin:10px 0 0;text-align:center;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
@@ -272,10 +272,10 @@ button{touch-action:manipulation;cursor:pointer}
 .gl-trennen{display:block;margin-top:14px}
 .gl-haupt{border-style:solid;border-color:var(--akzent);background:var(--akzent);color:var(--auf-akzent)}
 .dazu:disabled{opacity:.5}
-:root.thema-knallpink{--eis:#FFCDE5;--flaeche:#FFFFFF;--tinte:#3B0A24;--leise:#7E4A64;--linie:#F5A6CF;--akzent:#E6007E;--auf-akzent:#FFFFFF;--blende:#5A0A35;--auf-blende:#FFE4F1}
+:root.thema-knallpink{--eis:#FFE9F4;--flaeche:#FFFFFF;--tinte:#3B0A24;--leise:#7E4A64;--linie:#F9C3DE;--akzent:#E6007E;--auf-akzent:#FFFFFF;--blende:#5A0A35;--auf-blende:#FFE4F1}
 @media (prefers-color-scheme:dark){:root.thema-knallpink:not([data-theme="light"]){--eis:#1F0A15;--flaeche:#30111F;--tinte:#FFE6F2;--leise:#D9A0BC;--linie:#57203B;--akzent:#FF5FAE;--auf-akzent:#3F0020;--blende:#14060D;--auf-blende:#F5D3E3}}
 :root.thema-knallpink[data-theme="dark"]{--eis:#1F0A15;--flaeche:#30111F;--tinte:#FFE6F2;--leise:#D9A0BC;--linie:#57203B;--akzent:#FF5FAE;--auf-akzent:#3F0020;--blende:#14060D;--auf-blende:#F5D3E3}
-:root.thema-tuerkis{--eis:#C4EFEB;--flaeche:#FFFFFF;--tinte:#0B2B2A;--leise:#3D6966;--linie:#9FDDD7;--akzent:#098480;--auf-akzent:#FFFFFF;--blende:#0B3F3D;--auf-blende:#E0F7F5}
+:root.thema-tuerkis{--eis:#E3F8F6;--flaeche:#FFFFFF;--tinte:#0B2B2A;--leise:#44706D;--linie:#BDEAE6;--akzent:#098480;--auf-akzent:#FFFFFF;--blende:#0B3F3D;--auf-blende:#E0F7F5}
 @media (prefers-color-scheme:dark){:root.thema-tuerkis:not([data-theme="light"]){--eis:#081A19;--flaeche:#102827;--tinte:#E0F5F3;--leise:#90BDB9;--linie:#214644;--akzent:#4FD8CC;--auf-akzent:#04302C;--blende:#050F0E;--auf-blende:#CBE8E5}}
 :root.thema-tuerkis[data-theme="dark"]{--eis:#081A19;--flaeche:#102827;--tinte:#E0F5F3;--leise:#90BDB9;--linie:#214644;--akzent:#4FD8CC;--auf-akzent:#04302C;--blende:#050F0E;--auf-blende:#CBE8E5}
 .themen{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -360,7 +360,7 @@ const FACH = [
   {id:'s5', kurz:'5',  name:'Schublade 5'}
 ];
 const ALT_MONATE = 4;               // ab dann rot und ganz oben
-const VERSION = '1.5';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const VERSION = '1.6';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
