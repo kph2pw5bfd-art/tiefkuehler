@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tiefkühler</title>
-<meta name="claude:search" content="Eine einfache Inventarliste für den Tiefkühlschrank am Handy. Man trägt per Antippen ein, was eingefroren wird, mit Menge, Datum, Fach und einer Sorte wie Mahlzeit, Vorgekocht, Roh oder Zutat, die sich in den Einstellungen selbst festlegen lässt, und nimmt es mit einem Minus-Knopf wieder heraus. Zu jedem Eintrag lässt sich ein Foto aufnehmen. Ein Kamera-Symbol auf der Karte zeigt, dass es eines gibt, ein Tipp darauf öffnet es groß. Über der Liste stehen Tasten für jede Sorte, ein Tipp zeigt nur diese Sorte. Links steht der Gefrierschrank als Turm aus zwei Klappfächern und fünf Schubladen, alles ab vier Monaten wird rot markiert. Die Farben sind ein freundliches Altrosa. Auch bekannt als Gefrierschrank-App, Vorratsliste oder Freezer Inventory.">
+<meta name="claude:search" content="Eine einfache Inventarliste für den Tiefkühlschrank am Handy. Man trägt per Antippen ein, was eingefroren wird, mit Menge, Datum, Fach und einer Sorte wie Mahlzeit, Vorgekocht, Roh oder Zutat, die sich in den Einstellungen selbst festlegen lässt, und nimmt es mit einem Minus-Knopf wieder heraus. Zu jedem Eintrag lassen sich eine Bemerkung und ein Foto hinterlegen. Ein Kamera-Symbol auf der Karte zeigt, dass es eines gibt, ein Tipp darauf öffnet es groß. Über der Liste stehen Tasten für jede Sorte, ein Tipp zeigt nur diese Sorte. Links steht der Gefrierschrank als Turm aus zwei Klappfächern und fünf Schubladen, alles ab vier Monaten wird rot markiert. Die Farben sind ein freundliches Altrosa. Auch bekannt als Gefrierschrank-App, Vorratsliste oder Freezer Inventory.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tiefkühler">
@@ -103,6 +103,7 @@ button{touch-action:manipulation;cursor:pointer}
 .posten-foto{grid-column:3;grid-row:2;align-self:end;justify-self:center;width:44px;height:40px;padding:0;border:0;border-radius:12px;background:none;color:var(--tinte);display:grid;place-items:center}
 .posten-name{font-weight:650;font-size:17px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
 .posten-meta{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;font-size:13px;color:var(--tinte);cursor:pointer}
+.posten-notiz{grid-column:1 / -1;margin:0;padding-top:6px;border-top:1px solid var(--mb,var(--linie));font-size:14px;line-height:1.35;color:var(--tinte);overflow-wrap:anywhere;cursor:pointer}
 .meta-alter{flex-basis:100%}
 .posten.alt .meta-alter{flex-basis:auto;margin-top:2px;background:var(--flaeche);color:var(--alt);font-weight:700;padding:2px 8px;border-radius:6px}
 .marke{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px}
@@ -205,6 +206,10 @@ button{touch-action:manipulation;cursor:pointer}
         <label class="foto-knopf" for="f-foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="f-foto-text">Foto aufnehmen oder wählen</span></label>
         <button type="button" class="text-knopf weg-knopf" id="f-foto-weg" hidden>Entfernen</button>
       </div>
+    </div>
+    <div class="feld">
+      <label class="feldname" for="f-notiz">Bemerkung <small>(wenn du magst)</small></label>
+      <input class="eingabe" id="f-notiz" type="text" autocomplete="off" enterkeyhint="done" placeholder="z. B. scharf, mit Käse, für Oma" maxlength="100">
     </div>
     <div class="feld">
       <span class="feldname" id="l-art">Sorte</span>
@@ -517,7 +522,7 @@ function zeichneTurm(){
 function sichtbare(){
   const q = S.suche.trim().toLowerCase();
   return D.items
-    .filter(p => (!S.fach || p.fach === S.fach) && (!S.sorte || sorteVon(p.art).id === S.sorte) && (!q || p.name.toLowerCase().includes(q)))
+    .filter(p => (!S.fach || p.fach === S.fach) && (!S.sorte || sorteVon(p.art).id === S.sorte) && (!q || p.name.toLowerCase().includes(q) || (p.notiz || '').toLowerCase().includes(q)))
     .sort((a,b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.name.localeCompare(b.name,'de'));
 }
 const KAMERA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -544,6 +549,7 @@ function zeile(p){
     a.classList.add('mit-foto');
   }
   a.append(info, menge, raus, meta);
+  if (p.notiz){ const n = el('p','posten-notiz', p.notiz); n.onclick = () => oeffne(p.id); a.append(n); }
   if (p.foto){
     /* nur ein Kamera-Symbol unten rechts; ein Tipp darauf zeigt das Foto groß */
     const fb = el('button','posten-foto'); fb.type = 'button'; fb.setAttribute('aria-label', 'Foto von ' + p.name + ' zeigen');
@@ -663,7 +669,7 @@ function baueSorten(){
   });
 }
 function zeigeBlatt(){
-  $('f-name').value = F.name; $('f-gewicht').value = F.gewicht;
+  $('f-name').value = F.name; $('f-gewicht').value = F.gewicht; $('f-notiz').value = F.notiz || '';
   $('f-datum').value = F.datum; $('f-datum').max = heuteISO();
   zeigeFehler(''); baueSorten(); zeichneFormular();
   $('schleier').hidden = false; $('einst').hidden = true; $('blatt').hidden = false; $('blatt').scrollTop = 0;
@@ -672,8 +678,8 @@ function zeigeBlatt(){
 function oeffne(id){
   S.klEdit = false;
   const p = id && D.items.find(x => x.id === id);
-  F = p ? {id:p.id, name:p.name, art:sorteVon(p.art).id, menge:p.menge, gewicht:p.gewicht || '', fach:p.fach, datum:p.datum, foto:p.foto || ''}
-        : {id:null, name:'', art:(S.sorte && D.sorten.some(s => s.id === S.sorte)) ? S.sorte : D.sorten[0].id, menge:1, gewicht:'', fach:S.fach || D.letztesFach || 's1', datum:heuteISO(), foto:''};
+  F = p ? {id:p.id, name:p.name, art:sorteVon(p.art).id, menge:p.menge, gewicht:p.gewicht || '', fach:p.fach, datum:p.datum, foto:p.foto || '', notiz:p.notiz || ''}
+        : {id:null, name:'', art:(S.sorte && D.sorten.some(s => s.id === S.sorte)) ? S.sorte : D.sorten[0].id, menge:1, gewicht:'', fach:S.fach || D.letztesFach || 's1', datum:heuteISO(), foto:'', notiz:''};
   zeigeBlatt();
   $('blatt-zu').focus();
 }
@@ -857,12 +863,12 @@ function speichere(){
   const name = F.name.trim();
   if (!name){ zeigeFehler('Bitte oben etwas antippen oder einen Namen eintippen.'); $('f-name').focus(); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.datum) || F.datum > heuteISO()) F.datum = heuteISO();
-  const daten = {name, art:F.art, menge:F.menge, gewicht:sorteVon(F.art).gewicht ? F.gewicht.trim() : '', fach:F.fach, datum:F.datum, foto:F.foto || ''};
+  const daten = {name, art:F.art, menge:F.menge, gewicht:sorteVon(F.art).gewicht ? F.gewicht.trim() : '', fach:F.fach, datum:F.datum, foto:F.foto || '', notiz:(F.notiz || '').trim()};
   let id = F.id;
   const warNeu = !id;
   const gw = t => (t || '').toLowerCase().replace(/\s+/g, '');
   /* Gleicher Name, Zustand, Fach, Tag und Gewicht: dazuzählen statt eine zweite Zeile anzulegen */
-  const zwilling = D.items.find(x => x.id !== id && gleich(x.name, name) && x.art === daten.art && x.fach === daten.fach && x.datum === daten.datum && gw(x.gewicht) === gw(daten.gewicht));
+  const zwilling = D.items.find(x => x.id !== id && gleich(x.name, name) && x.art === daten.art && x.fach === daten.fach && x.datum === daten.datum && gw(x.gewicht) === gw(daten.gewicht) && (x.notiz || '') === daten.notiz);
   if (zwilling){
     const vorher = JSON.parse(JSON.stringify(D.items));
     if (id) D.items = D.items.filter(x => x.id !== id);
@@ -960,13 +966,14 @@ document.querySelectorAll('[data-gewicht]').forEach(b => b.onclick = () => {
 });
 $('f-gewicht').addEventListener('input', e => { F.gewicht = e.target.value; zeichneFormular(); });
 $('f-datum').addEventListener('input', e => { F.datum = e.target.value; });
+$('f-notiz').addEventListener('input', e => { F.notiz = e.target.value; });
 $('f-loeschen').onclick = () => { if (F && F.id) loesche(F.id); };
 $('formular').addEventListener('submit', e => { e.preventDefault(); speichere(); });
 
 /* Export als Text: alle Einträge, nicht nur die gerade gefilterten */
 addEventListener('claude:export', e => {
   try {
-    e.detail.setRows('#liste', D.items.map(p => { const m = mengeText(p); return {Name:p.name, Sorte:sorteVon(p.art).name, Menge:m.zahl + ' ' + m.einheit, Fach:fachVon(p.fach).name, 'Eingefroren am':p.datum}; }));
+    e.detail.setRows('#liste', D.items.map(p => { const m = mengeText(p); return {Name:p.name, Sorte:sorteVon(p.art).name, Menge:m.zahl + ' ' + m.einheit, Fach:fachVon(p.fach).name, 'Eingefroren am':p.datum, Bemerkung:p.notiz || ''}; }));
   } catch(err){}
 });
 
