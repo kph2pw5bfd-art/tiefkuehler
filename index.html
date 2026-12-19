@@ -321,6 +321,10 @@ button{touch-action:manipulation;cursor:pointer}
   <p class="zusatz">Eigene Einheiten mit Einzahl und Mehrzahl, zum Beispiel Glas und Gläser. Sie stehen dann bei jeder Sorte unter „Gezählt wird in“ zur Auswahl.</p>
   <div id="einheiten"></div>
   <button type="button" class="dazu" id="einheit-neu">+ Einheit hinzufügen</button>
+  <h3 class="abschnitt">App</h3>
+  <p class="zusatz" id="app-version"></p>
+  <button type="button" class="dazu" id="update-suchen">Nach Update suchen</button>
+  <p class="zusatz" id="update-status" role="status"></p>
   <div class="aktionen"><button type="button" class="ok" id="einst-fertig">Fertig</button></div>
 </section>
 
@@ -356,6 +360,7 @@ const FACH = [
   {id:'s5', kurz:'5',  name:'Schublade 5'}
 ];
 const ALT_MONATE = 4;               // ab dann rot und ganz oben
+const VERSION = '1.4';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -857,7 +862,7 @@ function entferneSorte(id){
   einstHinweis = null; sichern(); zeichneEinstellungen();
 }
 function oeffneEinst(){
-  einstHinweis = null; einheitHinweis = null; glTrennFrage = false; zeichneGemeinsam(); zeichneThemen(); zeichneEinstellungen(); zeichneEinheiten();
+  einstHinweis = null; einheitHinweis = null; glTrennFrage = false; zeichneVersion(); zeichneGemeinsam(); zeichneThemen(); zeichneEinstellungen(); zeichneEinheiten();
   $('schleier').hidden = false; $('blatt').hidden = true; $('einst').hidden = false; $('einst').scrollTop = 0;
   document.body.classList.add('gesperrt'); offen = 'einst';
   $('einst-zu').focus();
@@ -950,6 +955,7 @@ $('einheit-neu').onclick = () => {
   const inp = $('eh-ein-' + e.id);
   if (inp){ inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({block:'center'}); }
 };
+$('update-suchen').onclick = sucheUpdate;
 $('einst-auf').onclick = oeffneEinst;
 $('einst-zu').onclick = schliesse;
 $('einst-fertig').onclick = schliesse;
@@ -1226,6 +1232,32 @@ function zeichneHinweis(){
   else h.textContent = glOffline ? 'Gemeinsame Liste: gerade keine Verbindung. Änderungen werden nachgetragen.' : 'Gemeinsame Liste aktiv.';
 }
 
+/* ---------- Version und Update ----------
+   GitHub liefert die Seite bis zu zehn Minuten aus dem Zwischenspeicher. Der Knopf fragt deshalb
+   version.json frisch ab und lädt die Seite bei einer neuen Fassung am Zwischenspeicher vorbei neu. */
+let updateNotiz = '';
+async function sucheUpdate(){
+  const st = $('update-status'), kn = $('update-suchen');
+  kn.disabled = true; st.className = 'zusatz'; st.textContent = 'Suche …';
+  try {
+    const r = await mitFrist(fetch('version.json?t=' + Date.now(), {cache:'no-store'}), 15000);
+    if (!r.ok) throw new Error('status');
+    const neu = String((await r.json()).version || '');
+    if (!neu || neu === VERSION){ st.textContent = 'Du hast die neueste Version.'; kn.disabled = false; return; }
+    st.textContent = 'Version ' + neu + ' ist da. Sie wird jetzt geladen …';
+    try { sessionStorage.setItem('tiefkuehler.update', neu); } catch(e){}
+    try { await mitFrist(fetch(location.href.split('#')[0], {cache:'reload'}), 15000); } catch(e){}
+    location.reload();
+  } catch(e){
+    st.className = 'fehler'; st.textContent = 'Das hat nicht geklappt. Bitte das Internet prüfen und noch einmal versuchen.'; kn.disabled = false;
+  }
+}
+function zeichneVersion(){
+  $('app-version').textContent = 'Version ' + VERSION;
+  $('update-suchen').hidden = !ONLINE; $('update-suchen').disabled = false;
+  const st = $('update-status'); st.className = 'zusatz'; st.textContent = updateNotiz; updateNotiz = '';
+}
+
 /* ---------- Start ---------- */
 function normalisiere(){
   if (!Array.isArray(D.items)) D.items = [];
@@ -1254,6 +1286,19 @@ function start(alt){
   if (alt.S){ S.fach = alt.S.fach || null; S.sorte = D.sorten.some(s => s.id === alt.S.sorte) ? alt.S.sorte : null; S.suche = alt.S.suche || ''; $('suche').value = S.suche; }
   zeichne(); zeichneHinweis();
   if (alt.F){ F = alt.F; zeigeBlatt(); }
+  if (ONLINE){
+    /* nach einem Update melden, ob es geklappt hat */
+    try {
+      const gewollt = sessionStorage.getItem('tiefkuehler.update');
+      if (gewollt){
+        sessionStorage.removeItem('tiefkuehler.update');
+        updateNotiz = gewollt === VERSION ? 'Aktualisiert auf Version ' + VERSION + '.' : 'Die neue Version ist noch nicht ganz bereit. Bitte in einer Minute noch einmal suchen.';
+        oeffneEinst(); const st = $('update-status'); if (st && st.scrollIntoView) st.scrollIntoView({block:'center'});
+      }
+    } catch(e){}
+    /* den Zwischenspeicher der Seite im Hintergrund auffrischen, damit der nächste Start die neueste Fassung zeigt */
+    setTimeout(() => { fetch(location.href.split('#')[0], {cache:'no-cache'}).catch(() => {}); }, 4000);
+  }
   if (G.code){
     /* schon verbunden: erst nachtragen, was hier ohne Verbindung geändert wurde, dann mithören */
     schatten = ladeSchatten();
