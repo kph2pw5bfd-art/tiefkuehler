@@ -379,7 +379,7 @@ const FACH = [
   {id:'s5', kurz:'5',  name:'Schublade 5'}
 ];
 const ALT_MONATE = 4;               // ab dann rot und ganz oben
-const VERSION = '1.9';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const VERSION = '2.0';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -494,6 +494,7 @@ function mengeText(p){
 
 /* ---------- Ansicht ---------- */
 const S = {fach:null, sorte:null, suche:'', neu:null, klEdit:false};
+const START_SORTE = 'fertig';
 let F = null;                        // Formular-Entwurf, solange das Blatt offen ist
 let offen = null;                    // 'form' | 'einst' | null
 const $ = id => document.getElementById(id);
@@ -592,7 +593,7 @@ function zeichneListe(){
   if (!sicht.length){
     let text = 'Noch nichts eingetragen. Tipp unten auf „Einfrieren“.';
     if (D.items.length){
-      if (S.suche.trim()) text = 'Nichts gefunden für „' + S.suche.trim() + '“.';
+      if (S.suche.trim()) text = 'Nichts gefunden für „' + S.suche.trim() + '“' + (S.sorte ? ' in der Sorte „' + sorteVon(S.sorte).name + '“. Tipp auf „Alle“, um überall zu suchen.' : '.');
       else {
         const wo = S.fach ? 'In ' + fachVon(S.fach).name.replace(' (die große)','') : 'Im Tiefkühler';
         text = S.sorte ? wo + ' liegt nichts von der Sorte „' + sorteVon(S.sorte).name + '“.' : wo + ' liegt nichts.';
@@ -1328,6 +1329,8 @@ function start(alt){
   if (ONLINE && !gespeichert && !alt.D) D.items = [];
   normalisiere();
   if (alt.S){ S.fach = alt.S.fach || null; S.sorte = D.sorten.some(s => s.id === alt.S.sorte) ? alt.S.sorte : null; S.suche = alt.S.suche || ''; $('suche').value = S.suche; }
+  /* beim Start gleich die Mahlzeiten zeigen (die Sorte behält ihre Kennung, auch wenn sie umbenannt wird) */
+  else if (D.sorten.some(s => s.id === START_SORTE)) S.sorte = START_SORTE;
   zeichne(); zeichneHinweis();
   if (alt.F){ F = alt.F; zeigeBlatt(); }
   if (ONLINE){
