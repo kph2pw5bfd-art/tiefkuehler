@@ -104,7 +104,14 @@ button{touch-action:manipulation;cursor:pointer}
 .posten-name{font-weight:650;font-size:17px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
 .posten-meta{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;font-size:13px;color:var(--tinte);cursor:pointer}
 .posten-notiz{grid-column:1 / -1;margin:0;padding-top:6px;border-top:1px solid var(--mb,var(--linie));font-size:14px;line-height:1.35;color:var(--tinte);overflow-wrap:anywhere;cursor:pointer}
-.meta-alter{flex-basis:100%}
+.meta-zeit{flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.meta-alter,.meta-rest{flex-basis:100%}
+.meta-rest.bald{font-weight:700}
+.posten.alt .meta-rest{flex-basis:auto;margin-top:2px}
+.haltbar-knopf{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;border:1.5px solid var(--linie);border-radius:12px;background:var(--eis);text-align:left;font-size:16px;font-weight:600}
+.haltbar-knopf b{flex:none;font-size:14px;color:var(--akzent)}
+.haltbar-titel{margin:12px 0 6px;font-size:14px;font-weight:700}
+#haltbar-wahl .chip[aria-pressed="true"]{background:var(--akzent);border-color:var(--akzent);color:var(--auf-akzent)}
 .posten.alt .meta-alter{flex-basis:auto;margin-top:2px;background:var(--flaeche);color:var(--alt);font-weight:700;padding:2px 8px;border-radius:6px}
 .marke{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px}
 .marke{background:var(--mb);color:var(--mf)}
@@ -214,6 +221,11 @@ button{touch-action:manipulation;cursor:pointer}
     <div class="feld">
       <span class="feldname" id="l-art">Sorte</span>
       <div class="wahl" id="f-art" role="group" aria-labelledby="l-art"></div>
+    </div>
+    <div class="feld">
+      <span class="feldname">Haltbarkeit</span>
+      <button type="button" class="haltbar-knopf" id="f-haltbar" aria-expanded="false" aria-controls="haltbar-wahl"><span id="f-haltbar-text"></span><b id="f-haltbar-tun">Ändern</b></button>
+      <div id="haltbar-wahl" hidden></div>
     </div>
     <div class="feld zweier">
       <div>
@@ -378,8 +390,40 @@ const FACH = [
   {id:'s4', kurz:'4',  name:'Schublade 4'},
   {id:'s5', kurz:'5',  name:'Schublade 5'}
 ];
-const ALT_MONATE = 4;               // ab dann rot und ganz oben
-const VERSION = '2.0';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const ALT_MONATE = 4;               // ohne Haltbarkeits-Gruppe: ab dann rot und ganz oben
+/* Haltbarkeit laut Aufkleber im Gefrierschrank: ab der kürzeren Zeit „bald aufbrauchen“, ab der längeren rot */
+const HALTBAR = [
+  {ab:2, bis:6,  g:[['koch','Gekochtes'],['wurst','Wurst'],['fisch','Fisch'],['brot','Brot & Gebäck']]},
+  {ab:4, bis:8,  g:[['gefluegel','Geflügel'],['lamm','Lamm'],['schwein','Schwein & Kalb'],['kaese','Käse']]},
+  {ab:6, bis:12, g:[['rind','Rind'],['wild','Wild'],['obst','Obst'],['gemuese','Gemüse']]}
+];
+const OHNE = {id:'ohne', name:'Ohne Gruppe', ab:null, bis:ALT_MONATE};
+const GRUPPEN = {ohne:OHNE};
+HALTBAR.forEach(h => h.g.forEach(([id, name]) => { GRUPPEN[id] = {id, name, ab:h.ab, bis:h.bis}; }));
+/* Gruppe am Namen erkennen. Die Reihenfolge zählt: Speisen vor Zutaten, Leberkäse vor Käse, Erdäpfel vor Äpfel. */
+const ERKENNE = [
+  ['koch', /suppe(?!n(fleisch|huhn|hühn|gem|grün))|gulasch(?!fleisch)|bolognese|sugo|sauce|soße|gröstl|pizza(?!teig)|lasagne|eintopf|auflauf|knödel|nockerl|spätzle|laibchen|laberl|risotto|curry|chili con|püree/],
+  ['ohne', /faschiert|\bhack|gehackt|cevap|burger|tartar|tatar/],
+  ['wurst', /wurst|würst|frankfurter|krainer|leberk[äa]s|schinken|speck|salami/],
+  ['fisch', /fisch|lachs|forelle|garnele|shrimp|kabeljau|dorsch|scholle|zander|saibling|karpfen|calamari|meeresfr/],
+  ['brot', /brot|semmel|weckerl|brötchen|toast|baguette|gebäck|kipferl|croissant|striezel|kuchen|torte|strudel|krapfen|keks|teig/],
+  ['kaese', /käse|mozzarella|parmesan|gouda|emmentaler/],
+  ['wild', /\bwild(?!beer|kr)|hirsch|\breh|\bhase|fasan/],
+  ['gefluegel', /huhn|hühn|hendl|hähn|henne|\bpute|truthahn|\bente|\bgans|geflügel|chicken/],
+  ['lamm', /\blamm|schaf/],
+  ['schwein', /schwein|schopf|kotelett|karree|ripperl|sparerib|kalb/],
+  ['rind', /\brind|tafelspitz|beiried|rostbraten/],
+  ['gemuese', /gemüse|erdäpfel|kartoffel|pommes|karotte|möhre|spinat|erbse|bohne|fisole|bro[ck]+oli|karfiol|kohl|kraut|kräuter|kürbis|zucchini|paprika|lauch|zwiebel|\bmais|sellerie|petersil|schnittlauch|basilikum|spargel|pilz|schwammerl|champignon|tomate|paradeis/],
+  ['obst', /obst|beere|apfel|äpfel|kirsch|zwetsch|pflaume|marille|pfirsich|birne|mango|banane|ananas|rhabarber|ribisel|traube/]
+];
+function erkenneGruppe(name, sorte){
+  const so = (sorte || '').toLowerCase(), finde = t => { const r = ERKENNE.find(x => x[1].test(t)); return r ? r[0] : null; };
+  if (/mahlzeit|gekocht|fertig|essen|speise|gericht/.test(so)) return 'koch';
+  return finde((name || '').toLowerCase()) || finde(so) || 'ohne';
+}
+/* selbst gewählte Gruppe, sonst die am Namen erkannte */
+const gruppeVon = p => GRUPPEN[p.haltbar] || GRUPPEN[erkenneGruppe(p.name, sorteVon(p.art).name)];
+const VERSION = '2.1';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -394,7 +438,15 @@ function plusMonate(d, n){
   return z;
 }
 function vorTagen(n){ const d = new Date(); d.setDate(d.getDate()-n); return iso(d); }
-function istAlt(datum, heute = heuteISO()){ return vonISO(heute) >= plusMonate(vonISO(datum), ALT_MONATE); }
+const endeVon = p => iso(plusMonate(vonISO(p.datum), gruppeVon(p).bis));
+function istAlt(p, heute = heuteISO()){ return heute >= endeVon(p); }
+function istBald(p, heute = heuteISO()){ const g = gruppeVon(p); return g.ab != null && !istAlt(p, heute) && vonISO(heute) >= plusMonate(vonISO(p.datum), g.ab); }
+function restText(p, heute = heuteISO()){
+  if (istAlt(p, heute)) return 'höchstens ' + gruppeVon(p).bis + ' Monate';
+  const ende = endeVon(p), m = volleMonate(heute, ende), t = tageSeit(heute, ende);
+  const rest = m >= 1 ? 'noch ' + m + (m === 1 ? ' Monat' : ' Monate') : 'noch ' + t + (t === 1 ? ' Tag' : ' Tage');
+  return istBald(p, heute) ? 'bald aufbrauchen, ' + rest : rest;
+}
 function tageSeit(datum, heute){ return Math.round((vonISO(heute) - vonISO(datum)) / 864e5); }
 function volleMonate(datum, heute){
   const a = vonISO(datum), b = vonISO(heute);
@@ -501,7 +553,7 @@ const $ = id => document.getElementById(id);
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 function zeichneStand(){
-  const n = D.items.length, alt = D.items.filter(p => istAlt(p.datum)).length;
+  const n = D.items.length, alt = D.items.filter(p => istAlt(p)).length;
   const s = $('stand'); s.replaceChildren();
   s.append(n === 1 ? '1 Eintrag' : n + ' Einträge');
   if (alt){ s.append(' · '); s.append(el('span','stand-alt', alt + ' zu lange drin')); }
@@ -538,7 +590,7 @@ function zeichneTurm(){
   turm.append(alle);
   FACH.forEach(f => {
     const drin = basis.filter(p => p.fach === f.id);
-    const b = el('button','zelle' + (f.klappe ? ' klappe' : '') + (f.gross ? ' gross' : '') + (drin.some(p => istAlt(p.datum)) ? ' hat-alt' : ''));
+    const b = el('button','zelle' + (f.klappe ? ' klappe' : '') + (f.gross ? ' gross' : '') + (drin.some(p => istAlt(p)) ? ' hat-alt' : ''));
     b.type = 'button';
     b.setAttribute('aria-pressed', String(S.fach === f.id));
     b.setAttribute('aria-label', f.name + ', ' + (drin.length === 1 ? '1 Eintrag' : drin.length + ' Einträge'));
@@ -551,11 +603,11 @@ function sichtbare(){
   const q = S.suche.trim().toLowerCase();
   return D.items
     .filter(p => (!S.fach || p.fach === S.fach) && (!S.sorte || sorteVon(p.art).id === S.sorte) && (!q || p.name.toLowerCase().includes(q) || (p.notiz || '').toLowerCase().includes(q)))
-    .sort((a,b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.name.localeCompare(b.name,'de'));
+    .map(p => [endeVon(p), p]).sort(([x,a],[y,b]) => x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name,'de')).map(x => x[1]);
 }
 const KAMERA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 function zeile(p){
-  const alt = istAlt(p.datum);
+  const alt = istAlt(p);
   const a = el('article','posten' + (alt ? ' alt' : '') + (p.id === S.neu ? ' neu' : ''));
   a.dataset.id = p.id;
   const info = el('button','posten-info'); info.type = 'button';
@@ -563,7 +615,9 @@ function zeile(p){
   const meta = el('div','posten-meta');
   const so = sorteVon(p.art);
   a.classList.add('f' + so.farbe);          // die ganze Karte trägt die helle Farbe der Sorte
-  meta.append(el('span','marke f' + so.farbe, so.name), el('span','meta-fach', fachVon(p.fach).name.replace(' (die große)','')), el('span','meta-alter', alterText(p.datum)));
+  const zeit = el('span','meta-zeit');
+  zeit.append(el('span','meta-alter', alterText(p.datum)), el('span','meta-rest' + (istBald(p) ? ' bald' : ''), restText(p)));
+  meta.append(el('span','marke f' + so.farbe, so.name), el('span','meta-fach', fachVon(p.fach).name.replace(' (die große)','')), zeit);
   info.append(el('span','posten-name', p.name));
   info.onclick = () => oeffne(p.id);
   meta.onclick = () => oeffne(p.id);
@@ -602,13 +656,12 @@ function zeichneListe(){
     liste.append(el('p','leer', text));
     return;
   }
-  const alt = sicht.filter(p => istAlt(p.datum)), rest = sicht.filter(p => !istAlt(p.datum));
+  const alt = sicht.filter(p => istAlt(p)), rest = sicht.filter(p => !istAlt(p));
   if (alt.length){
-    const k = el('h2','gruppe alt','Zu lange drin '); k.append(el('small', null, 'ab ' + ALT_MONATE + ' Monaten'));
-    liste.append(k); alt.forEach(p => liste.append(zeile(p)));
+    liste.append(el('h2','gruppe alt','Zu lange drin')); alt.forEach(p => liste.append(zeile(p)));
   }
   if (rest.length){
-    if (alt.length) liste.append(el('h2','gruppe','Unter ' + ALT_MONATE + ' Monaten'));
+    if (alt.length) liste.append(el('h2','gruppe','Noch haltbar'));
     rest.forEach(p => liste.append(zeile(p)));
   }
 }
@@ -657,7 +710,7 @@ function zeichneKlassiker(){
     } else {
       b.setAttribute('aria-pressed', String(gleich(k.name, F.name) && sorteVon(k.art).id === F.art));
       b.onclick = () => {
-        F.name = k.name; F.art = sorteVon(k.art).id; F.gewicht = k.gewicht || '';
+        F.name = k.name; F.art = sorteVon(k.art).id; F.gewicht = k.gewicht || ''; F.haltbar = k.haltbar || '';
         $('f-name').value = F.name; $('f-gewicht').value = F.gewicht;
         zeigeFehler(''); zeichneFormular();
       };
@@ -665,7 +718,28 @@ function zeichneKlassiker(){
     box.append(b);
   });
 }
+let haltbarOffen = false;
+function zeichneHaltbar(){
+  const g = gruppeVon(F);
+  $('f-haltbar-text').textContent = g.name + ': ' + (g.ab ? g.ab + ' bis ' : '') + g.bis + ' Monate';
+  $('f-haltbar').setAttribute('aria-expanded', String(haltbarOffen));
+  $('f-haltbar-tun').textContent = haltbarOffen ? 'Zuklappen' : 'Ändern';
+  const box = $('haltbar-wahl'); box.hidden = !haltbarOffen; box.replaceChildren();
+  if (!haltbarOffen) return;
+  const reihe = (titel, gruppen) => {
+    const c = el('div','chips');
+    gruppen.forEach(([id, name]) => {
+      const b = el('button','chip klein', name); b.type = 'button'; b.setAttribute('aria-pressed', String(g.id === id));
+      b.onclick = () => { F.haltbar = id; haltbarOffen = false; zeichneHaltbar(); $('f-haltbar').focus(); };
+      c.append(b);
+    });
+    box.append(el('p','haltbar-titel', titel), c);
+  };
+  HALTBAR.forEach(h => reihe(h.ab + ' bis ' + h.bis + ' Monate', h.g));
+  reihe(ALT_MONATE + ' Monate', [['ohne','Ohne Gruppe']]);
+}
 function zeichneFormular(){
+  zeichneHaltbar();
   const neu = !F.id;
   $('blatt-titel').textContent = neu ? 'Was kommt rein?' : 'Eintrag ändern';
   $('feld-klassiker').hidden = !neu;
@@ -704,10 +778,10 @@ function zeigeBlatt(){
   document.body.classList.add('gesperrt'); offen = 'form';
 }
 function oeffne(id){
-  S.klEdit = false;
+  S.klEdit = false; haltbarOffen = false;
   const p = id && D.items.find(x => x.id === id);
-  F = p ? {id:p.id, name:p.name, art:sorteVon(p.art).id, menge:p.menge, gewicht:p.gewicht || '', fach:p.fach, datum:p.datum, foto:p.foto || '', notiz:p.notiz || ''}
-        : {id:null, name:'', art:(S.sorte && D.sorten.some(s => s.id === S.sorte)) ? S.sorte : D.sorten[0].id, menge:1, gewicht:'', fach:S.fach || D.letztesFach || 's1', datum:heuteISO(), foto:'', notiz:''};
+  F = p ? {id:p.id, name:p.name, art:sorteVon(p.art).id, menge:p.menge, gewicht:p.gewicht || '', fach:p.fach, datum:p.datum, foto:p.foto || '', notiz:p.notiz || '', haltbar:p.haltbar || ''}
+        : {id:null, name:'', art:(S.sorte && D.sorten.some(s => s.id === S.sorte)) ? S.sorte : D.sorten[0].id, menge:1, gewicht:'', fach:S.fach || D.letztesFach || 's1', datum:heuteISO(), foto:'', notiz:'', haltbar:''};
   zeigeBlatt();
   $('blatt-zu').focus();
 }
@@ -910,12 +984,12 @@ function speichere(){
   const name = F.name.trim();
   if (!name){ zeigeFehler('Bitte oben etwas antippen oder einen Namen eintippen.'); $('f-name').focus(); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.datum) || F.datum > heuteISO()) F.datum = heuteISO();
-  const daten = {name, art:F.art, menge:F.menge, gewicht:sorteVon(F.art).gewicht ? F.gewicht.trim() : '', fach:F.fach, datum:F.datum, foto:F.foto || '', notiz:(F.notiz || '').trim()};
+  const daten = {name, art:F.art, menge:F.menge, gewicht:sorteVon(F.art).gewicht ? F.gewicht.trim() : '', fach:F.fach, datum:F.datum, foto:F.foto || '', notiz:(F.notiz || '').trim(), haltbar:F.haltbar || ''};
   let id = F.id;
   const warNeu = !id;
   const gw = t => (t || '').toLowerCase().replace(/\s+/g, '');
   /* Gleicher Name, Zustand, Fach, Tag und Gewicht: dazuzählen statt eine zweite Zeile anzulegen */
-  const zwilling = D.items.find(x => x.id !== id && gleich(x.name, name) && x.art === daten.art && x.fach === daten.fach && x.datum === daten.datum && gw(x.gewicht) === gw(daten.gewicht) && (x.notiz || '') === daten.notiz);
+  const zwilling = D.items.find(x => x.id !== id && gleich(x.name, name) && x.art === daten.art && x.fach === daten.fach && x.datum === daten.datum && gw(x.gewicht) === gw(daten.gewicht) && (x.notiz || '') === daten.notiz && gruppeVon(x).id === gruppeVon(daten).id);
   if (zwilling){
     const vorher = JSON.parse(JSON.stringify(D.items));
     if (id) D.items = D.items.filter(x => x.id !== id);
@@ -932,7 +1006,9 @@ function speichere(){
     id = neueId();
     D.items.push({id, ...daten});
   }
-  if (warNeu && !D.klassiker.some(k => gleich(k.name, name))) D.klassiker.push({name, art:daten.art, gewicht:daten.gewicht});
+  const kl = D.klassiker.find(k => gleich(k.name, name));
+  if (warNeu && !kl) D.klassiker.push(Object.assign({name, art:daten.art, gewicht:daten.gewicht}, daten.haltbar ? {haltbar:daten.haltbar} : {}));
+  else if (kl && daten.haltbar) kl.haltbar = daten.haltbar;      // selbst gewählte Haltbarkeit fürs nächste Mal merken
   D.letztesFach = F.fach;
   if (S.fach && S.fach !== F.fach) S.fach = null;
   if (S.sorte && S.sorte !== F.art) S.sorte = null;
@@ -958,12 +1034,13 @@ FACH.forEach(f => {
 });
 $('neu').onclick = () => oeffne(null);
 $('blatt-zu').onclick = schliesse;
+$('f-haltbar').onclick = () => { haltbarOffen = !haltbarOffen; zeichneHaltbar(); };
 $('schleier').onclick = schliesse;
 addEventListener('keydown', e => { if (e.key === 'Escape' && offen) schliesse(); });
 $('suche').addEventListener('input', e => { S.suche = e.target.value; S.neu = null; zeichneListe(); });
 $('probe-weg').onclick = () => { D.items = D.items.filter(p => !p.demo); sichern(); zeichne(); };
 $('kl-bearbeiten').onclick = () => { S.klEdit = !S.klEdit; zeichneKlassiker(); };
-$('f-name').addEventListener('input', e => { F.name = e.target.value; zeigeFehler(''); if (!S.klEdit) zeichneKlassiker(); });
+$('f-name').addEventListener('input', e => { F.name = e.target.value; zeigeFehler(''); zeichneHaltbar(); if (!S.klEdit) zeichneKlassiker(); });
 $('gross').onclick = e => { if (e.target === $('gross')) schliesse(); };
 $('gross-zu').onclick = schliesse;
 $('gross-rahmen').onclick = () => {
