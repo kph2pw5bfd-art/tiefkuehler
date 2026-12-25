@@ -154,6 +154,8 @@ button{touch-action:manipulation;cursor:pointer}
 .text-knopf{border:0;background:none;color:var(--akzent);font-weight:700;font-size:14px;min-height:32px;padding:0 4px;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .vorschlaege{margin-top:8px}
+.kl-alle{display:block;min-height:44px;margin:4px 0 0}
+.kl-alle[hidden]{display:none}
 .vorschlaege[hidden]{display:none}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--mb,var(--linie));background:var(--mk,var(--eis));font-weight:600;font-size:16px}
 .chip-punkt{width:9px;height:9px;border-radius:50%;background:var(--mf);flex:none}
@@ -196,17 +198,18 @@ button{touch-action:manipulation;cursor:pointer}
     <button type="button" class="blatt-zu" id="blatt-zu" aria-label="Schließen">×</button>
   </div>
   <form id="formular" novalidate>
+    <div class="feld">
+      <label class="feldname" for="f-name">Name</label>
+      <input class="eingabe" id="f-name" type="text" autocomplete="off" enterkeyhint="done" placeholder="Hier tippen oder unten antippen" maxlength="60">
+      <div class="chips vorschlaege" id="vorschlaege" role="group" aria-label="Passende Klassiker" hidden></div>
+    </div>
     <div class="feld" id="feld-klassiker">
       <div class="feldkopf">
         <span class="feldname">Eure Klassiker <small>(Beispiele, anpassbar)</small></span>
         <button type="button" class="text-knopf" id="kl-bearbeiten">Bearbeiten</button>
       </div>
       <div class="chips" id="klassiker"></div>
-    </div>
-    <div class="feld">
-      <label class="feldname" for="f-name">Name</label>
-      <input class="eingabe" id="f-name" type="text" autocomplete="off" enterkeyhint="done" placeholder="Oben antippen oder hier tippen" maxlength="60">
-      <div class="chips vorschlaege" id="vorschlaege" role="group" aria-label="Passende Klassiker" hidden></div>
+      <button type="button" class="text-knopf kl-alle" id="kl-alle" hidden></button>
     </div>
     <div class="feld">
       <span class="feldname">Foto <small>(wenn du magst)</small></span>
@@ -426,7 +429,7 @@ function erkenneGruppe(name, sorte){
 }
 /* selbst gewählte Gruppe, sonst die am Namen erkannte */
 const gruppeVon = p => GRUPPEN[p.haltbar] || GRUPPEN[erkenneGruppe(p.name, sorteVon(p.art).name)];
-const VERSION = '2.2';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const VERSION = '2.3';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -725,17 +728,26 @@ function zeichneVorschlaege(){
   /* nicht hinter der Tastatur verstecken */
   if (treffer.length && window.visualViewport && box.getBoundingClientRect().bottom > visualViewport.offsetTop + visualViewport.height - 8) $('f-name').scrollIntoView({block:'start'});
 }
+/* wie oft etwas eingefroren wurde; bei älteren Klassikern zählt zu Beginn, was gerade im Tiefkühler liegt */
+const KL_ZEIGEN = 8;
+let klAlle = false;
+const oftVon = k => typeof k.oft === 'number' ? k.oft : D.items.filter(p => gleich(p.name, k.name)).length;
+const nachGebrauch = () => D.klassiker.map((k,i) => [oftVon(k), i, k]).sort((a,b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
 function zeichneKlassiker(){
   const box = $('klassiker'); box.replaceChildren();
+  /* solange ein eigener Name getippt wird, reichen die Vorschläge darüber */
+  $('feld-klassiker').hidden = !!F.id || (!S.klEdit && !!F.name.trim() && !D.klassiker.some(k => gleich(k.name, F.name)));
+  const mehr = $('kl-alle'); mehr.hidden = S.klEdit || D.klassiker.length <= KL_ZEIGEN;
+  mehr.textContent = klAlle ? 'Weniger zeigen' : 'Alle ' + D.klassiker.length + ' zeigen';
   $('kl-bearbeiten').textContent = S.klEdit ? 'Fertig' : 'Bearbeiten';
-  if (!D.klassiker.length){ box.append(el('p','zusatz','Noch keine. Was du unten eintippst, landet beim Speichern hier.')); return; }
-  D.klassiker.forEach((k,i) => {
+  if (!D.klassiker.length){ box.append(el('p','zusatz','Noch keine. Was du oben eintippst, landet beim Speichern hier.')); return; }
+  nachGebrauch().slice(0, S.klEdit || klAlle ? undefined : KL_ZEIGEN).forEach(k => {
     const b = el('button','chip f' + sorteVon(k.art).farbe); b.type = 'button';
     b.append(el('span','chip-punkt'), el('span', null, k.name + (k.gewicht ? ' ' + k.gewicht : '')));
     if (S.klEdit){
       b.classList.add('weg'); b.append(el('span','chip-x','×'));
       b.setAttribute('aria-label', k.name + ' aus den Klassikern entfernen');
-      b.onclick = () => { D.klassiker.splice(i,1); sichern(); zeichneKlassiker(); };
+      b.onclick = () => { D.klassiker = D.klassiker.filter(x => x !== k); sichern(); zeichneKlassiker(); };
     } else {
       b.setAttribute('aria-pressed', String(gleich(k.name, F.name) && sorteVon(k.art).id === F.art));
       b.onclick = () => nimmKlassiker(k);
@@ -803,7 +815,7 @@ function zeigeBlatt(){
   document.body.classList.add('gesperrt'); offen = 'form';
 }
 function oeffne(id){
-  S.klEdit = false; haltbarOffen = false;
+  S.klEdit = false; klAlle = false; haltbarOffen = false;
   const p = id && D.items.find(x => x.id === id);
   F = p ? {id:p.id, name:p.name, art:sorteVon(p.art).id, menge:p.menge, gewicht:p.gewicht || '', fach:p.fach, datum:p.datum, foto:p.foto || '', notiz:p.notiz || '', haltbar:p.haltbar || ''}
         : {id:null, name:'', art:(S.sorte && D.sorten.some(s => s.id === S.sorte)) ? S.sorte : D.sorten[0].id, menge:1, gewicht:'', fach:S.fach || D.letztesFach || 's1', datum:heuteISO(), foto:'', notiz:'', haltbar:''};
@@ -1007,11 +1019,13 @@ function oeffneEinst(bereich){
 }
 function speichere(){
   const name = F.name.trim();
-  if (!name){ zeigeFehler('Bitte oben etwas antippen oder einen Namen eintippen.'); $('f-name').focus(); return; }
+  if (!name){ zeigeFehler('Bitte einen Namen eintippen oder einen Klassiker antippen.'); $('f-name').focus(); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.datum) || F.datum > heuteISO()) F.datum = heuteISO();
   const daten = {name, art:F.art, menge:F.menge, gewicht:sorteVon(F.art).gewicht ? F.gewicht.trim() : '', fach:F.fach, datum:F.datum, foto:F.foto || '', notiz:(F.notiz || '').trim(), haltbar:F.haltbar || ''};
   let id = F.id;
   const warNeu = !id;
+  const kl = D.klassiker.find(k => gleich(k.name, name));
+  if (warNeu && kl) kl.oft = oftVon(kl) + 1;
   const gw = t => (t || '').toLowerCase().replace(/\s+/g, '');
   /* Gleicher Name, Zustand, Fach, Tag und Gewicht: dazuzählen statt eine zweite Zeile anzulegen */
   const zwilling = D.items.find(x => x.id !== id && gleich(x.name, name) && x.art === daten.art && x.fach === daten.fach && x.datum === daten.datum && gw(x.gewicht) === gw(daten.gewicht) && (x.notiz || '') === daten.notiz && gruppeVon(x).id === gruppeVon(daten).id);
@@ -1031,8 +1045,7 @@ function speichere(){
     id = neueId();
     D.items.push({id, ...daten});
   }
-  const kl = D.klassiker.find(k => gleich(k.name, name));
-  if (warNeu && !kl) D.klassiker.push(Object.assign({name, art:daten.art, gewicht:daten.gewicht}, daten.haltbar ? {haltbar:daten.haltbar} : {}));
+  if (warNeu && !kl) D.klassiker.push(Object.assign({name, art:daten.art, gewicht:daten.gewicht, oft:1}, daten.haltbar ? {haltbar:daten.haltbar} : {}));
   else if (kl && daten.haltbar) kl.haltbar = daten.haltbar;      // selbst gewählte Haltbarkeit fürs nächste Mal merken
   D.letztesFach = F.fach;
   if (S.fach && S.fach !== F.fach) S.fach = null;
@@ -1059,6 +1072,7 @@ FACH.forEach(f => {
 });
 $('neu').onclick = () => oeffne(null);
 $('blatt-zu').onclick = schliesse;
+$('kl-alle').onclick = () => { klAlle = !klAlle; zeichneKlassiker(); };
 $('f-haltbar').onclick = () => { haltbarOffen = !haltbarOffen; zeichneHaltbar(); };
 $('schleier').onclick = schliesse;
 addEventListener('keydown', e => { if (e.key === 'Escape' && offen) schliesse(); });
