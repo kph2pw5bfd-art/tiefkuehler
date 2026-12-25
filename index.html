@@ -153,6 +153,8 @@ button{touch-action:manipulation;cursor:pointer}
 .feldname small{font-weight:500;text-transform:none;letter-spacing:0}
 .text-knopf{border:0;background:none;color:var(--akzent);font-weight:700;font-size:14px;min-height:32px;padding:0 4px;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.vorschlaege{margin-top:8px}
+.vorschlaege[hidden]{display:none}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--mb,var(--linie));background:var(--mk,var(--eis));font-weight:600;font-size:16px}
 .chip-punkt{width:9px;height:9px;border-radius:50%;background:var(--mf);flex:none}
 .chip[aria-pressed="true"]{border-color:var(--akzent);background:var(--akzent);color:var(--auf-akzent)}
@@ -204,6 +206,7 @@ button{touch-action:manipulation;cursor:pointer}
     <div class="feld">
       <label class="feldname" for="f-name">Name</label>
       <input class="eingabe" id="f-name" type="text" autocomplete="off" enterkeyhint="done" placeholder="Oben antippen oder hier tippen" maxlength="60">
+      <div class="chips vorschlaege" id="vorschlaege" role="group" aria-label="Passende Klassiker" hidden></div>
     </div>
     <div class="feld">
       <span class="feldname">Foto <small>(wenn du magst)</small></span>
@@ -423,7 +426,7 @@ function erkenneGruppe(name, sorte){
 }
 /* selbst gewählte Gruppe, sonst die am Namen erkannte */
 const gruppeVon = p => GRUPPEN[p.haltbar] || GRUPPEN[erkenneGruppe(p.name, sorteVon(p.art).name)];
-const VERSION = '2.1';                // bei jeder neuen Fassung hier und in version.json erhöhen
+const VERSION = '2.2';                // bei jeder neuen Fassung hier und in version.json erhöhen
 const KEY = 'tiefkuehler.v1';
 const ONLINE = /(^|\.)github\.io$/.test(location.hostname);   // auf GitHub: ohne Beispieleinträge starten
 
@@ -696,6 +699,32 @@ function loesche(id){
 
 /* ---------- Blatt: Einfrieren und Ändern ---------- */
 function zeigeFehler(t){ const f = $('f-fehler'); f.textContent = t; f.hidden = !t; }
+function nimmKlassiker(k){
+  F.name = k.name; F.art = sorteVon(k.art).id; F.gewicht = k.gewicht || ''; F.haltbar = k.haltbar || '';
+  $('f-name').value = F.name; $('f-gewicht').value = F.gewicht;
+  zeigeFehler(''); zeichneVorschlaege(); zeichneFormular();
+}
+/* beim Tippen passende Klassiker anbieten; „huhn“ findet auch „Hühnerfilet“ */
+const schlicht = t => t.trim().toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function passendeKlassiker(text){
+  const q = schlicht(text); if (!q) return [];
+  const rang = k => { const n = schlicht(k.name); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : n.includes(q) ? 2 : 9; };
+  if (D.klassiker.some(k => gleich(k.name, text) && sorteVon(k.art).id === F.art)) return [];      // schon genau getroffen
+  return D.klassiker.map(k => [rang(k), k]).filter(x => x[0] < 9)
+    .sort((a,b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name,'de')).slice(0,5).map(x => x[1]);
+}
+function zeichneVorschlaege(){
+  const box = $('vorschlaege'), treffer = F && !F.id ? passendeKlassiker(F.name) : [];
+  box.replaceChildren(); box.hidden = !treffer.length;
+  treffer.forEach(k => {
+    const b = el('button','chip f' + sorteVon(k.art).farbe); b.type = 'button';
+    b.append(el('span','chip-punkt'), el('span', null, k.name + (k.gewicht ? ' ' + k.gewicht : '')));
+    b.onclick = () => { nimmKlassiker(k); $('f-name').blur(); };
+    box.append(b);
+  });
+  /* nicht hinter der Tastatur verstecken */
+  if (treffer.length && window.visualViewport && box.getBoundingClientRect().bottom > visualViewport.offsetTop + visualViewport.height - 8) $('f-name').scrollIntoView({block:'start'});
+}
 function zeichneKlassiker(){
   const box = $('klassiker'); box.replaceChildren();
   $('kl-bearbeiten').textContent = S.klEdit ? 'Fertig' : 'Bearbeiten';
@@ -709,11 +738,7 @@ function zeichneKlassiker(){
       b.onclick = () => { D.klassiker.splice(i,1); sichern(); zeichneKlassiker(); };
     } else {
       b.setAttribute('aria-pressed', String(gleich(k.name, F.name) && sorteVon(k.art).id === F.art));
-      b.onclick = () => {
-        F.name = k.name; F.art = sorteVon(k.art).id; F.gewicht = k.gewicht || ''; F.haltbar = k.haltbar || '';
-        $('f-name').value = F.name; $('f-gewicht').value = F.gewicht;
-        zeigeFehler(''); zeichneFormular();
-      };
+      b.onclick = () => nimmKlassiker(k);
     }
     box.append(b);
   });
@@ -773,7 +798,7 @@ function baueSorten(){
 function zeigeBlatt(){
   $('f-name').value = F.name; $('f-gewicht').value = F.gewicht; $('f-notiz').value = F.notiz || '';
   $('f-datum').value = F.datum; $('f-datum').max = heuteISO();
-  zeigeFehler(''); baueSorten(); zeichneFormular();
+  zeigeFehler(''); baueSorten(); zeichneFormular(); zeichneVorschlaege();
   $('schleier').hidden = false; $('einst').hidden = true; $('blatt').hidden = false; $('blatt').scrollTop = 0;
   document.body.classList.add('gesperrt'); offen = 'form';
 }
@@ -1040,7 +1065,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && offen) schliesse();
 $('suche').addEventListener('input', e => { S.suche = e.target.value; S.neu = null; zeichneListe(); });
 $('probe-weg').onclick = () => { D.items = D.items.filter(p => !p.demo); sichern(); zeichne(); };
 $('kl-bearbeiten').onclick = () => { S.klEdit = !S.klEdit; zeichneKlassiker(); };
-$('f-name').addEventListener('input', e => { F.name = e.target.value; zeigeFehler(''); zeichneHaltbar(); if (!S.klEdit) zeichneKlassiker(); });
+$('f-name').addEventListener('input', e => { F.name = e.target.value; zeigeFehler(''); zeichneHaltbar(); zeichneVorschlaege(); if (!S.klEdit) zeichneKlassiker(); });
 $('gross').onclick = e => { if (e.target === $('gross')) schliesse(); };
 $('gross-zu').onclick = schliesse;
 $('gross-rahmen').onclick = () => {
